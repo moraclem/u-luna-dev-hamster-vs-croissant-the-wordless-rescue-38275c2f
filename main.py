@@ -239,8 +239,8 @@ def background(cv):
 
 
 def shadows(cv):
-    cv.ellipse(415, 852, 330, 42, (90, 48, 22), alpha=0.34)
-    cv.ellipse(825, 878, 150, 30, (90, 48, 22), alpha=0.38)
+    cv.ellipse(375, 852, 305, 40, (90, 48, 22), alpha=0.34)
+    cv.ellipse(780, 880, 145, 30, (90, 48, 22), alpha=0.38)
     cv.ellipse(120, 862, 105, 22, (90, 48, 22), alpha=0.30)
 
 
@@ -259,24 +259,35 @@ def plate(cv):
 def croissant(cv):
     """Seven fat layered segments along a crescent arc, tilted mid-drag."""
     # (cx, cy, rx along tangent, ry radial, rot)
+    # ~8% smaller and shifted left vs the first version, end segments
+    # tapered hard so the silhouette reads crescent, not mound
+    # segment bottoms all land near y=780, so the lower edge stays
+    # one smooth line while the tops arc down to tapered ends
     segs = [
-        (168, 788, 52, 66, 0.95),
-        (240, 726, 72, 104, 0.58),
-        (326, 682, 86, 134, 0.28),
-        (422, 662, 94, 150, 0.02),
-        (518, 678, 88, 138, -0.26),
-        (600, 718, 74, 108, -0.58),
-        (662, 782, 50, 70, -0.95),
+        (142, 742, 36, 46, 1.05),
+        (210, 700, 54, 82, 0.62),
+        (290, 664, 70, 112, 0.30),
+        (374, 652, 82, 128, 0.02),
+        (458, 660, 76, 116, -0.28),
+        (532, 694, 58, 88, -0.60),
+        (592, 736, 38, 50, -1.00),
     ]
-    # one broad crescent mass under the segments, so the bottom edge
-    # reads as a single dragged pastry instead of separate lobes
-    cv.ellipse(418, 736, 282, 92, CRUST_D, rot=-0.03)
-    cv.ellipse(418, 730, 276, 86, mix(CRUST, CRUST_D, 0.35), rot=-0.03)
-    # pointed horn tips curling down at both ends
-    cv.ellipse(128, 822, 52, 24, CRUST_D, rot=0.55)
-    cv.ellipse(130, 818, 48, 20, CRUST, rot=0.55)
-    cv.ellipse(696, 812, 48, 22, CRUST_D, rot=-0.55)
-    cv.ellipse(694, 808, 44, 18, CRUST, rot=-0.55)
+    # one broad crescent mass under the segments: its smooth lower
+    # curve swallows the segment scallops along the bottom edge
+    cv.ellipse(368, 730, 262, 68, mix(CRUST, CRUST_D, 0.45), rot=-0.03)
+    cv.ellipse(368, 724, 256, 63, mix(CRUST, CRUST_D, 0.30), rot=-0.03)
+    # pointed horn tips curling down and outward at both ends:
+    # tapered polygons, not ellipses, so each end comes to a point
+    cv.polygon([(172, 704), (138, 740), (112, 772), (84, 806),
+                (112, 812), (148, 792), (174, 758)], CRUST_D)
+    cv.polygon([(172, 698), (140, 734), (114, 766), (90, 800),
+                (114, 806), (148, 786), (174, 754)], CRUST)
+    cv.ellipse(128, 758, 28, 10, CRUST_L, rot=0.72, alpha=0.7)
+    cv.polygon([(562, 700), (598, 738), (626, 770), (652, 804),
+                (624, 810), (588, 790), (564, 754)], CRUST_D)
+    cv.polygon([(562, 694), (596, 732), (622, 764), (646, 798),
+                (622, 804), (588, 784), (564, 750)], CRUST)
+    cv.ellipse(604, 756, 26, 10, CRUST_L, rot=-0.72, alpha=0.7)
     # dark silhouette pass so the pastry pops off the wall
     for cx, cy, rx, ry, rot in segs:
         cv.ellipse(cx, cy + 5, rx + 7, ry + 7, CRUST_D, rot=rot)
@@ -306,7 +317,7 @@ def croissant(cv):
         cv.stroke([(mx - dx * ry * 0.62, my - dy * ry * 0.62),
                    (mx, my + 8),
                    (mx + dx * ry * 0.62, my + dy * ry * 0.62)],
-                  5, CRUST_D, alpha=0.20)
+                  7, CRUST_D, alpha=0.10)
     # toasted speckles
     rng = random.Random(31)
     for cx, cy, rx, ry, rot in segs:
@@ -321,88 +332,98 @@ def croissant(cv):
 
 
 def rope_and_harness(cv):
-    """Taut rope from a wrap on the croissant to the hamster's harness."""
-    # short wrap band curving with the right segment
-    cv.bezier((572, 640), (604, 688), (618, 736), (628, 788),
-              10, ROPE, alpha=0.9)
-    # the taut line itself, slight sag under load
-    cv.bezier((622, 664), (696, 678), (756, 694), (808, 708),
-              11, ROPE)
-    cv.bezier((622, 660), (696, 674), (756, 690), (808, 704),
-              4, (206, 164, 104))
-    # knot
-    cv.circle(624, 666, 15, ROPE)
-    cv.circle(624, 666, 8, (196, 152, 96))
+    """Two taut rope lines from a double wrap on the croissant's right
+    segment to the hamster's teal harness. Thick enough to read as
+    rope at a glance, with a dark under-stroke as its outline."""
+    dark = (104, 68, 34)
+    lite = (214, 172, 112)
+    # double wrap: two thick arcs hugging the right segment's own
+    # contour (centre 532, 694, rot -0.60), stepped along the
+    # tangent, so the rope visibly loops around that segment
+    for cx, cy in ((510, 708), (538, 690)):
+        cv.arc(cx, cy, 60, 90, -1.38, 1.38, 26, dark, rot=-0.60)
+        cv.arc(cx, cy, 60, 90, -1.38, 1.38, 18, ROPE, rot=-0.60)
+        cv.arc(cx, cy, 60, 90, -0.9, 0.1, 6, lite, rot=-0.60)
+    # two straight, load-taut lines from the outer wrap to the top
+    # and bottom of the harness, a bridle under strain
+    for (x0, y0), (x1, y1) in (((586, 652), (720, 682)),
+                               ((604, 740), (696, 778))):
+        cv.stroke([(x0, y0), (x1, y1)], 27, dark)
+        cv.stroke([(x0, y0), (x1, y1)], 20, ROPE)
+        cv.stroke([(x0, y0 - 5), (x1, y1 - 5)], 6, lite)
 
 
 def hamster(cv):
-    lean = -0.42  # body pitched forward into the pull
-    # trailing foot, toe dragging with skid marks
+    lean = -0.62  # body pitched hard forward into the pull
+    # long skid marks behind the dragging rear foot
     for i in range(3):
-        cv.stroke([(676 + i * 6, 884 + i * 9), (742 + i * 4, 880 + i * 9)],
+        cv.stroke([(582 + i * 8, 888 + i * 9), (668 + i * 5, 882 + i * 9)],
                   5, (96, 54, 28), alpha=0.5)
-    # trailing leg reaching back, toe dragging
-    cv.stroke([(790, 800), (758, 848)], 46, FUR_D)
-    cv.stroke([(790, 796), (760, 842)], 38, FUR)
-    cv.ellipse(750, 860, 44, 21, FUR_D, rot=0.18)
-    cv.ellipse(750, 854, 40, 17, FUR, rot=0.18)
+    # trailing leg stretched far back, toe dragging on the counter
+    cv.stroke([(750, 808), (700, 850)], 46, FUR_D)
+    cv.stroke([(750, 802), (702, 844)], 38, FUR)
+    cv.ellipse(676, 864, 46, 20, FUR_D, rot=0.22)
+    cv.ellipse(676, 858, 42, 16, FUR, rot=0.22)
     # stub tail tucked against the body
-    cv.circle(722, 750, 19, CREAM)
-    cv.circle(722, 750, 19, FUR_D, alpha=0.25)
-    # body: round, leaning hard toward the right
-    cv.ellipse(812, 736, 102, 92, FUR_D, rot=lean)
-    cv.ellipse(812, 730, 98, 88, FUR, rot=lean)
-    cv.ellipse(776, 676, 58, 44, mix(FUR, CRUST_H, 0.35), rot=lean, alpha=0.8)
-    cv.ellipse(858, 782, 48, 42, CREAM, rot=lean)          # belly
-    # harness: a band wrapping around the torso, rope ties at its back
-    cv.bezier((806, 648), (742, 676), (722, 756), (784, 822), 26, TEAL)
-    cv.bezier((806, 648), (742, 676), (722, 756), (784, 822), 8,
+    cv.circle(680, 758, 18, CREAM)
+    cv.circle(680, 758, 18, FUR_D, alpha=0.25)
+    # body: round, leaning hard toward the right, shifted left so
+    # the whole animal clears the right edge with room to spare
+    cv.ellipse(768, 742, 100, 90, FUR_D, rot=lean)
+    cv.ellipse(768, 736, 96, 86, FUR, rot=lean)
+    cv.ellipse(728, 682, 56, 42, mix(FUR, CRUST_H, 0.35), rot=lean, alpha=0.8)
+    cv.ellipse(816, 788, 46, 40, CREAM, rot=lean)          # belly
+    # harness: a band wrapping around the torso, both rope lines
+    # tie into it, top and bottom
+    cv.bezier((764, 652), (698, 682), (680, 762), (742, 830), 27, TEAL)
+    cv.bezier((764, 652), (698, 682), (680, 762), (742, 830), 8,
               (84, 178, 170))
-    # planted front leg + foot, stepping into the strain
-    cv.stroke([(858, 796), (892, 848)], 48, FUR_D)
-    cv.stroke([(858, 792), (890, 842)], 40, FUR)
-    cv.ellipse(900, 864, 48, 22, FUR_D, rot=-0.06)
-    cv.ellipse(900, 858, 44, 18, FUR, rot=-0.06)
+    # planted front leg + foot, stepping far into the strain
+    cv.stroke([(818, 802), (856, 850)], 48, FUR_D)
+    cv.stroke([(818, 798), (854, 844)], 40, FUR)
+    cv.ellipse(866, 866, 47, 21, FUR_D, rot=-0.06)
+    cv.ellipse(866, 860, 43, 17, FUR, rot=-0.06)
     for dx in (-22, -4, 14):
-        cv.stroke([(900 + dx, 849), (900 + dx, 862)], 4, FUR_D, alpha=0.7)
-    # little arm reaching back, paw gripping the rope at the harness
-    cv.bezier((846, 738), (812, 722), (776, 708), (742, 700),
+        cv.stroke([(866 + dx, 851), (866 + dx, 864)], 4, FUR_D, alpha=0.7)
+    # little arm reaching back, paw gripping the upper rope line
+    cv.bezier((806, 744), (764, 720), (730, 704), (702, 694),
               34, FUR_D, taper=(1.0, 0.68))
-    cv.bezier((846, 738), (812, 722), (776, 708), (742, 700),
+    cv.bezier((806, 744), (764, 720), (730, 704), (702, 694),
               26, FUR, taper=(1.0, 0.68))
-    cv.circle(740, 700, 17, FUR_D)
-    cv.circle(740, 700, 14, CREAM)
+    cv.circle(700, 692, 17, FUR_D)
+    cv.circle(700, 692, 14, CREAM)
     # ear, flattened back with effort
-    cv.ellipse(838, 566, 34, 30, FUR_D, rot=-0.5)
-    cv.ellipse(840, 568, 24, 20, FUR, rot=-0.5)
-    cv.ellipse(844, 572, 13, 10, PINK, rot=-0.5)
-    # head, sunk into the shoulders so it reads as one animal
-    cv.circle(884, 650, 76, FUR_D)
-    cv.circle(884, 646, 72, FUR)
-    cv.ellipse(868, 596, 44, 30, mix(FUR, CRUST_H, 0.4), rot=-0.4, alpha=0.85)
+    cv.ellipse(796, 590, 33, 29, FUR_D, rot=-0.65)
+    cv.ellipse(798, 592, 23, 19, FUR, rot=-0.65)
+    cv.ellipse(802, 596, 12, 9, PINK, rot=-0.65)
+    # head low and thrust forward, sunk into the shoulders so it
+    # reads as one animal straining into the harness
+    cv.circle(848, 668, 74, FUR_D)
+    cv.circle(848, 664, 70, FUR)
+    cv.ellipse(832, 614, 42, 28, mix(FUR, CRUST_H, 0.4), rot=-0.4, alpha=0.85)
     # enormous stuffed cheek pouch
-    cv.ellipse(908, 680, 58, 46, CREAM, rot=-0.15)
-    cv.ellipse(916, 668, 40, 28, (255, 248, 230), rot=-0.15)
+    cv.ellipse(872, 698, 56, 44, CREAM, rot=-0.15)
+    cv.ellipse(880, 686, 38, 26, (255, 248, 230), rot=-0.15)
     # muzzle + nose
-    cv.ellipse(946, 646, 30, 24, CREAM, rot=-0.1)
-    cv.ellipse(968, 634, 13, 10, (226, 104, 116), rot=-0.2)
-    cv.circle(964, 630, 4, (255, 190, 196))
+    cv.ellipse(910, 664, 29, 23, CREAM, rot=-0.1)
+    cv.ellipse(932, 652, 13, 10, (226, 104, 116), rot=-0.2)
+    cv.circle(928, 648, 4, (255, 190, 196))
     # gritted teeth: the whole joke in one grimace
-    cv.rounded_rect(922, 668, 962, 694, 8, (255, 255, 252))
-    cv.stroke([(922, 681), (962, 681)], 3.5, INK, alpha=0.75)
-    for x in (932, 942, 952):
-        cv.stroke([(x, 669), (x, 693)], 3, INK, alpha=0.65)
-    cv.arc(942, 681, 22, 15, -0.4, math.pi + 0.4, 4, INK, alpha=0.8)
+    cv.rounded_rect(886, 686, 926, 712, 8, (255, 255, 252))
+    cv.stroke([(886, 699), (926, 699)], 3.5, INK, alpha=0.75)
+    for x in (896, 906, 916):
+        cv.stroke([(x, 687), (x, 711)], 3, INK, alpha=0.65)
+    cv.arc(906, 699, 22, 15, -0.4, math.pi + 0.4, 4, INK, alpha=0.8)
     # squinting eye + determined brow, kept apart so both read
-    cv.arc(910, 630, 15, 11, math.pi * 1.05, math.pi * 1.95, 8, INK)
-    cv.stroke([(882, 598), (928, 612)], 8, INK)
+    cv.arc(874, 648, 15, 11, math.pi * 1.05, math.pi * 1.95, 8, INK)
+    cv.stroke([(846, 616), (892, 630)], 8, INK)
     # whiskers swept back by effort
     for dy, ln in ((-6, 54), (5, 60), (15, 48)):
-        cv.stroke([(948, 650 + dy), (948 - ln, 644 + dy * 2)], 3.5,
+        cv.stroke([(912, 668 + dy), (912 - ln, 662 + dy * 2)], 3.5,
                   (150, 110, 84), alpha=0.55)
     # sweat drops flying off
-    for x, y, r, rot in ((812, 556, 13, -0.7), (772, 596, 10, -0.9),
-                         (850, 528, 9, -0.4)):
+    for x, y, r, rot in ((772, 574, 13, -0.7), (732, 614, 10, -0.9),
+                         (810, 546, 9, -0.4)):
         cv.ellipse(x, y, r * 0.62, r, (110, 190, 230), rot=rot)
         cv.circle(x - 2, y - 3, r * 0.28, (220, 244, 255))
 
@@ -412,14 +433,14 @@ def crumbs(cv):
     # trail shed along the drag path
     for i in range(34):
         t = i / 33.0
-        x = 150 + t * 560 + rng.uniform(-26, 26)
+        x = 140 + t * 500 + rng.uniform(-26, 26)
         y = 852 + rng.uniform(-8, 34) + 18 * math.sin(t * 5.0)
         r = rng.uniform(4, 11) * (1.15 - t * 0.5)
         cv.ellipse(x, y, r, r * 0.68, mix(CRUST, CRUST_L, rng.random()),
                    rot=rng.uniform(0, 3))
         cv.ellipse(x - r * 0.25, y - r * 0.3, r * 0.4, r * 0.26, CRUST_H)
     # burst where the left tip scrapes the counter
-    for x, y, r in ((128, 812, 9), (104, 830, 7), (150, 838, 6), (92, 852, 8)):
+    for x, y, r in ((96, 824, 9), (72, 842, 7), (120, 848, 6), (60, 860, 8)):
         cv.ellipse(x, y, r, r * 0.7, CRUST_L, rot=0.4)
 
 
